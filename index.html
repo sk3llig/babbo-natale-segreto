@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Secret Santa 🎅</title>
+
+  <script type="module">
+   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getFirestore, collection, getDocs, addDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDTo0YGJ_5JwVYSlbxBVwHY3rXCMYrb6eI",
+  authDomain: "babbo-natale-segreto-b87bf.firebaseapp.com",
+  projectId: "babbo-natale-segreto-b87bf",
+  storageBucket: "babbo-natale-segreto-b87bf.firebasestorage.app",
+  messagingSenderId: "789189619477",
+  appId: "1:789189619477:web:876943243c6f104e0e431c",
+  measurementId: "G-X7B7P3ZKWD"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+async function estrai() {
+  const nameInput = document.getElementById("name");
+  const myName = nameInput.value.trim();
+  if (!myName) {
+    alert("Inserisci il tuo nome!");
+    return;
+  }
+
+  const participantsCol = collection(db, "participants");
+  const snapshot = await getDocs(participantsCol);
+  const all = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  // Se l'utente ha già estratto
+  const existing = all.find(p => p.name === myName);
+  if (existing && existing.receiver) {
+    document.getElementById("result").textContent = `🎁 Hai già estratto: ${existing.receiver}`;
+    return;
+  }
+
+  // Se esistono già accoppiamenti completi, usa quelli
+  const allHaveReceiver = all.length > 0 && all.every(p => p.receiver);
+  if (allHaveReceiver) {
+    const receiver = all.find(p => p.name === myName)?.receiver;
+    if (receiver) {
+      document.getElementById("result").textContent = `🎄 Il tuo destinatario segreto è: ${receiver}`;
+    } else {
+      alert("Non sei ancora registrato in lista.");
+    }
+    return;
+  }
+
+  // Altrimenti, genera nuovi accoppiamenti per tutti
+  if (all.length === 0) {
+    alert("⚠️ Nessun partecipante registrato. Aggiungili prima da admin.");
+    return;
+  }
+
+  const names = all.map(p => p.name);
+  const receivers = shuffleWithoutSelf(names);
+
+  // Salva accoppiamenti
+  for (let i = 0; i < names.length; i++) {
+    await setDoc(doc(db, "participants", all[i].id), {
+      name: names[i],
+      receiver: receivers[i]
+    });
+  }
+
+  const mine = names.findIndex(n => n === myName);
+  const chosen = receivers[mine];
+  document.getElementById("result").textContent = `🎄 Il tuo destinatario segreto è: ${chosen}`;
+}
+
+// Funzione per mescolare evitando autoestrazioni
+function shuffleWithoutSelf(names) {
+  let shuffled;
+  do {
+    shuffled = [...names].sort(() => Math.random() - 0.5);
+  } while (shuffled.some((n, i) => n === names[i]));
+  return shuffled;
+}
+
+window.estrai = estrai;
+
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: url('background.jpg') center/cover no-repeat fixed;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    .card {
+      background: rgba(0, 0, 0, 0.8);
+      border: 3px solid #ffd700;
+      border-radius: 25px;
+      box-shadow: 0 0 40px rgba(255, 215, 0, 0.7);
+      padding: 8vw;
+      width: 95%;
+      max-width: 600px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 11vw;
+      color: #ffd700;
+      text-shadow: 3px 3px 10px #000;
+      margin-bottom: 6vw;
+    }
+
+    p {
+      font-size: 5.5vw;
+      margin-bottom: 6vw;
+      line-height: 1.5;
+    }
+
+    input {
+      width: 100%;
+      padding: 5vw;
+      font-size: 6vw;
+      border-radius: 20px;
+      border: none;
+      text-align: center;
+      outline: none;
+      margin-bottom: 6vw;
+      background: #fff;
+      color: #222;
+    }
+
+    button {
+      display: inline-block;
+      padding: 5vw 8vw;
+      font-size: 6vw;
+      border: none;
+      border-radius: 15px;
+      background-color: #e63946;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 1vw;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    button:hover {
+      background-color: #ff5c5c;
+      transform: scale(1.05);
+    }
+
+    #result {
+      font-size: 6.5vw;
+      margin-top: 7vw;
+      color: #00ff99;
+      text-shadow: 2px 2px 8px #000;
+    }
+
+    @media (min-width: 768px) {
+      .card { padding: 50px; }
+      h1 { font-size: 3.5em; }
+      p { font-size: 1.4em; }
+      input { font-size: 1.4em; padding: 16px; }
+      button { font-size: 1.3em; padding: 18px 30px; }
+      #result { font-size: 1.6em; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>🎅 Babbo Natale Segreto</h1>
+    <p>Inserisci il tuo nome e scopri chi dovrai sorprendere con un regalo 🎁</p>
+    <input id="name" placeholder="Il tuo nome..." />
+    <button onclick="estrai()">Estrai 🎄</button>
+    <div id="result"></div>
+  </div>
+  <script src="script.js?v=3"></script>
+
+</body>
+</html>
+

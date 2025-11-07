@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - Secret Santa 🎅</title>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    // 🔧 Configurazione Firebase (identica a index.html)
+    const firebaseConfig = {
+      apiKey: "AIzaSyDTo0YGJ_5JwVYSlbxBVwHY3rXCMYrb6eI",
+      authDomain: "babbo-natale-segreto-b87bf.firebaseapp.com",
+      projectId: "babbo-natale-segreto-b87bf",
+      storageBucket: "babbo-natale-segreto-b87bf.firebasestorage.app",
+      messagingSenderId: "789189619477",
+      appId: "1:789189619477:web:876943243c6f104e0e431c",
+      measurementId: "G-X7B7P3ZKWD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const participantsCol = collection(db, "participants");
+
+    async function aggiornaLista() {
+      const snapshot = await getDocs(participantsCol);
+      const tbody = document.getElementById("table-body");
+      tbody.innerHTML = "";
+
+      snapshot.forEach(d => {
+        const p = d.data();
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${p.name}</td>
+          <td>${p.receiver || "-"}</td>
+          <td><button class="delete" onclick="rimuovi('${d.id}')">❌</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function aggiungi() {
+      const name = document.getElementById("newName").value.trim();
+      if (!name) return alert("Inserisci un nome!");
+      await addDoc(participantsCol, { name });
+      document.getElementById("newName").value = "";
+      aggiornaLista();
+    }
+
+    async function rimuovi(id) {
+      if (confirm("Vuoi davvero rimuovere questo partecipante?")) {
+        await deleteDoc(doc(db, "participants", id));
+        aggiornaLista();
+      }
+    }
+
+    async function resetta() {
+      if (confirm("Vuoi davvero azzerare tutte le estrazioni?")) {
+        const snapshot = await getDocs(participantsCol);
+        for (const d of snapshot.docs) {
+          await updateDoc(doc(db, "participants", d.id), { receiver: null });
+        }
+        aggiornaLista();
+      }
+    }
+
+    window.aggiungi = aggiungi;
+    window.rimuovi = rimuovi;
+    window.resetta = resetta;
+    window.onload = aggiornaLista;
+  </script>
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: url('background.jpg') center/cover no-repeat fixed;
+      color: #fff;
+      text-align: center;
+      padding: 5vw;
+      margin: 0;
+      min-height: 100vh;
+      backdrop-filter: brightness(0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 7vw;
+      color: #ffd700;
+      text-shadow: 2px 2px 8px #000;
+      margin-bottom: 4vw;
+    }
+
+    input {
+      padding: 3vw;
+      width: 70%;
+      max-width: 400px;
+      font-size: 4vw;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      margin-bottom: 3vw;
+    }
+
+    button {
+      margin: 1vw;
+      padding: 2.5vw 5vw;
+      font-size: 4vw;
+      border: none;
+      border-radius: 12px;
+      background-color: #ff4d4d;
+      color: white;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: #ff8080;
+    }
+
+    .delete {
+      background-color: #ff3333;
+      padding: 1vw 3vw;
+    }
+
+    .delete:hover {
+      background-color: #ff6666;
+    }
+
+    table {
+      margin-top: 4vw;
+      border-collapse: collapse;
+      background-color: rgba(0, 0, 0, 0.6);
+      border-radius: 10px;
+      width: 95%;
+      max-width: 600px;
+      overflow-x: auto;
+      font-size: 3.5vw;
+    }
+
+    th, td {
+      border: 1px solid #fff;
+      padding: 2.5vw;
+    }
+
+    th {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffd700;
+    }
+
+    @media (min-width: 768px) {
+      h1 { font-size: 2.5em; }
+      input { font-size: 1em; width: 300px; }
+      button { font-size: 1em; padding: 10px 20px; }
+      table { font-size: 1em; width: 70%; }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🎄 Pannello Admin 🎅</h1>
+
+  <div>
+    <input id="newName" placeholder="Nuovo partecipante" />
+    <button onclick="aggiungi()">➕ Aggiungi</button>
+    <button onclick="resetta()">🔄 Reset Estrazioni</button>
+  </div>
+
+  <div style="overflow-x: auto; width: 100%;">
+    <table>
+      <thead>
+        <tr>
+          <th>Nome</th>
+          <th>Destinatario</th>
+          <th>Azioni</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+  <script src="script.js?v=3"></script>
+
+</body>
+</html>
+
